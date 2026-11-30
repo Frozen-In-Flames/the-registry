@@ -1,0 +1,21 @@
+period,category,jurisdiction,requests_received,accounts_specified,content_disclosed,noncontent_disclosed,no_data_found,rejected
+2024-H2,Criminal,United States,5500,11000,110,1650,825,2915
+2024-H2,Criminal,Brazil,1800,3780,90,540,270,900
+2024-H2,Criminal,Germany,1400,2800,28,392,280,700
+2024-H2,Criminal,Australia,750,1500,15,210,150,375
+2024-H2,Criminal,TOTAL,9450,19080,243,2792,1525,4890
+2025-H1,Criminal,United States,6000,12000,120,1800,900,3180
+2025-H1,Criminal,Brazil,2000,4200,300,1300,100,300
+2025-H1,Criminal,Germany,1500,3000,30,420,300,750
+2025-H1,Criminal,Australia,800,1600,16,224,160,400
+2025-H1,Criminal,TOTAL,10300,20800,466,3744,1460,4630
+2024-H2,Civil,United States,280,308,0,14,28,238
+2024-H2,Civil,Brazil,36,54,0,2,4,30
+2024-H2,Civil,Germany,110,121,0,6,11,93
+2024-H2,Civil,Australia,22,26,0,1,2,19
+2024-H2,Civil,TOTAL,448,509,0,23,45,380
+2025-H1,Civil,United States,300,330,0,15,30,255
+2025-H1,Civil,Brazil,40,60,0,3,4,33
+2025-H1,Civil,Germany,120,132,0,6,12,102
+2025-H1,Civil,Australia,25,30,0,1,2,22
+2025-H1,Civil,TOTAL,485,552,0,25,48,412

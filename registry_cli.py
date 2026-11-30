@@ -16,6 +16,11 @@ Subcommands:
   census summary
   census import --csv PATH
   census clear
+  requests import --csv PATH [--source LABEL]
+  requests summary
+  requests rates
+  requests flags                     (also appends the audit log record)
+  requests clear
 
 Global: --data-dir DIR (default: data/)
 """
@@ -30,6 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from patent_office import PatentOffice
 from discloser import Discloser
 from census import Census, AGE_BANDS
+from request_auditor import RequestAuditor
 
 
 def _paths(data_dir):
@@ -38,6 +44,8 @@ def _paths(data_dir):
         "companies": os.path.join(data_dir, "companies.json"),
         "disclosures": os.path.join(data_dir, "disclosures"),
         "census": os.path.join(data_dir, "census.json"),
+        "requests": os.path.join(data_dir, "request_records.json"),
+        "request_log": os.path.join(data_dir, "request_audit_log.json"),
     }
 
 
@@ -144,6 +152,59 @@ def cmd_census(args, p):
         print("census cleared")
 
 
+def _rate(v):
+    return "%.1f%%" % (v * 100) if isinstance(v, (int, float)) else "n/a"
+
+
+def cmd_requests(args, p):
+    a = RequestAuditor(p["requests"], p["request_log"])
+    if args.action == "import":
+        try:
+            n = a.import_csv(args.csv, source_label=args.source)
+        except (ValueError, FileNotFoundError) as e:
+            print("error: %s" % e)
+            return
+        print("imported %d records from %s" % (n, args.csv))
+        print("source: %s" % a.meta.get("source_label"))
+    elif args.action == "summary":
+        s = a.summary()
+        for period in sorted(s["by_period"]):
+            t = s["by_period"][period]
+            print("%s: %d requests | %d accounts | %d disclosed | "
+                  "disclosure rate %s"
+                  % (period, t["requests_received"],
+                     t["accounts_specified"], t["disclosed"],
+                     _rate(t["disclosure_rate"])))
+        print("records: %d counted, %d published-total rows excluded"
+              % (s["record_count"], s["published_total_rows"]))
+        print("source: %s" % s["source"])
+    elif args.action == "rates":
+        for r in a.rates():
+            apr = ("%.2f" % r["accounts_per_request"]
+                   if r["accounts_per_request"] is not None else "n/a")
+            print("%s %-10s %-14s %6d requests | %6d accounts | %5s "
+                  "per request | %6d disclosed | rate %s"
+                  % (r["period"], r["category"], r["jurisdiction"],
+                     r["requests_received"], r["accounts_specified"],
+                     apr, r["disclosed"], _rate(r["disclosure_rate"])))
+        print("source: %s" % a.meta.get("source_label", "no imports yet"))
+    elif args.action == "flags":
+        raised = a.audit()
+        if not raised:
+            print("no divergence flags raised")
+        for f in raised:
+            print("FLAG %s | %s %s %s" % (f["kind"], f["period"],
+                                          f["category"],
+                                          f["jurisdiction"]))
+            print("  %s" % f["detail"])
+            print("  threshold: %s = %s | source: %s"
+                  % (f["threshold_name"], f["threshold"], f["source"]))
+        print("audit run recorded in %s" % p["request_log"])
+    elif args.action == "clear":
+        a.clear()
+        print("request records cleared")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="registry_cli.py",
                                  description="the-registry: record-keeping core")
@@ -193,6 +254,17 @@ def main(argv=None):
     im.add_argument("--csv", required=True)
     cpa.add_parser("clear")
 
+    rp = sub.add_parser("requests")
+    rpa = rp.add_subparsers(dest="action", required=True)
+    ri = rpa.add_parser("import")
+    ri.add_argument("--csv", required=True)
+    ri.add_argument("--source", default=None,
+                    help="source label recorded on every imported record")
+    rpa.add_parser("summary")
+    rpa.add_parser("rates")
+    rpa.add_parser("flags")
+    rpa.add_parser("clear")
+
     args = ap.parse_args(argv)
     paths = _paths(args.data_dir)
     if args.cmd == "patent":
@@ -201,6 +273,8 @@ def main(argv=None):
         cmd_disclose(args, paths)
     elif args.cmd == "census":
         cmd_census(args, paths)
+    elif args.cmd == "requests":
+        cmd_requests(args, paths)
 
 
 if __name__ == "__main__":

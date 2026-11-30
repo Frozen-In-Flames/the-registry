@@ -6,7 +6,7 @@ reverse-SDG build sequence.
 ## The idea
 
 Every federal agency is one class with one job. This build centralizes the
-three record-keeping classes:
+four record-keeping classes:
 
 - `PatentOffice` — one job: prove who invented what first. Append-only
   invention timestamp log with a tamper-evident hash chain, plus optional
@@ -17,6 +17,13 @@ three record-keeping classes:
 - `Census` — one job: count every person, know where they live. Population
   registry with household records, headcount and demographic summaries.
   Demo data is synthetic and labeled; real counts come through CSV import.
+- `RequestAuditor` — one job: published law-enforcement request records,
+  audited. Imports the request tables a company publishes about the
+  law-enforcement requests it receives (the column shape of Microsoft's
+  published Law Enforcement Requests Report), computes totals, disclosure
+  rates, and accounts per request, and raises divergence flags against
+  stated thresholds. Every flag names its threshold; every figure carries
+  its source label.
 
 ## SDGs unlocked
 
@@ -50,6 +57,12 @@ python3 registry_cli.py census seed --households 200
 python3 registry_cli.py census headcount
 python3 registry_cli.py census summary
 python3 registry_cli.py census import --csv real_counts.csv
+
+# RequestAuditor: import a published request report table, then audit it
+python3 registry_cli.py requests import --csv request_report.csv
+python3 registry_cli.py requests summary
+python3 registry_cli.py requests rates
+python3 registry_cli.py requests flags
 ```
 
 Data lives in `data/` (JSON). `--data-dir` overrides the location.
@@ -68,6 +81,16 @@ Data lives in `data/` (JSON). `--data-dir` overrides the location.
   "SYNTHETIC DEMO DATA" in every output. No real personal data is bundled.
   CSV import expects columns: household_id, locality, then one integer
   column per age band (0-17, 18-34, 35-54, 55-74, 75+).
+- Law-enforcement request records: imported CSV in the published report
+  column shape (period, category, jurisdiction, requests received,
+  accounts specified, and the four outcome counts: content disclosed,
+  non-content disclosed, no data found, rejected). A bundled sample
+  extract ships in `data/samples/`, labeled as a sample of the format,
+  not the published dataset. The full dataset is acquired as a published
+  download and imported; each import records its source label and date.
+  Import is standard-library csv/json only. A malformed row (non-numeric
+  or negative count, missing column) fails the whole import loudly and
+  stores nothing.
 
 ## Reuse
 
@@ -89,11 +112,17 @@ Data lives in `data/` (JSON). `--data-dir` overrides the location.
   numbers are true.
 - Census counts what was recorded or imported. It does not find people who
   were never recorded.
+- RequestAuditor computes arithmetic over imported records: totals,
+  disclosure rates, accounts per request, and divergence from the
+  imported set as a whole. A flag states what changed, by how much, and
+  which records it was computed from. It establishes arithmetic
+  divergence, not misconduct, and it characterizes no company's or
+  agency's conduct.
 
 ## TRL
 
-TRL 8: complete system, qualified through test (25/25) and demonstrated
-end-to-end on the CLI, released as v0.1.0. The gap to 9 is operational use:
+TRL 8: complete system, qualified through test (41/41) and demonstrated
+end-to-end on the CLI, released as v0.2.0. The gap to 9 is operational use:
 a real nation recording real disclosures, filings, and counts.
 
 ## License
